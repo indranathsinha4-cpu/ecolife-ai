@@ -1,0 +1,48 @@
+import React from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { AppProvider } from './context/AppContext';
+import { Layout } from './components/Layout/Layout';
+
+import { Dashboard } from './pages/Dashboard';
+import { PantryTracker } from './pages/PantryTracker';
+import { Shopping } from './pages/Shopping';
+import { RecipeGenerator } from './pages/RecipeGenerator';
+import { LeftoverManager } from './pages/LeftoverManager';
+import { FoodDonation } from './pages/FoodDonation';
+import { EcoScan } from './pages/EcoScan';
+import { EcoDashboard } from './pages/EcoDashboard';
+import { EcoPoints } from './pages/EcoPoints';
+import { AICoach } from './pages/AICoach';
+import { HistoryPage } from './pages/History';
+import { Profile } from './pages/Profile';
+import { SettingsPage } from './pages/Settings';
+
+export const App: React.FC = () => {
+  return (
+    <AppProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<Layout />}>
+            <Route index element={<Dashboard />} />
+            <Route path="pantry" element={<PantryTracker />} />
+            <Route path="shopping" element={<Shopping />} />
+            <Route path="recipes" element={<RecipeGenerator />} />
+            <Route path="leftovers" element={<LeftoverManager />} />
+            <Route path="donations" element={<FoodDonation />} />
+            <Route path="ecoscan" element={<EcoScan />} />
+            <Route path="eco-dashboard" element={<EcoDashboard />} />
+            <Route path="ecopoints" element={<EcoPoints />} />
+            <Route path="ai-coach" element={<AICoach />} />
+            <Route path="history" element={<HistoryPage />} />
+            <Route path="profile" element={<Profile />} />
+            <Route path="settings" element={<SettingsPage />} />
+            {/* Fallback route - prevents broken pages */}
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Route>
+        </Routes>
+      </BrowserRouter>
+    </AppProvider>
+  );
+};
+
+export default App;

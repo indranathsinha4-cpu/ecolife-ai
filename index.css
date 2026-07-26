@@ -1,0 +1,195 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  Sparkles, 
+  Flame, 
+  Droplet, 
+  RefreshCw, 
+  ArrowRight,
+  Apple
+} from 'lucide-react';
+import { useApp } from '../../context/AppContext';
+import { generatePersonalizedDietPlanWithGemini } from '../../services/geminiService';
+import type { PersonalizedDietPlan as PersonalizedDietPlanType } from '../../types';
+import { Card } from '../UI/Card';
+
+export const PersonalizedDietPlan: React.FC = () => {
+  const { userProfile, addCoachHistoryRecord } = useApp();
+
+  const [dietPlan, setDietPlan] = useState<PersonalizedDietPlanType | null>(null);
+  const [loading, setLoading] = useState<boolean>(false);
+
+  const fetchPlan = async () => {
+    setLoading(true);
+    try {
+      const plan = await generatePersonalizedDietPlanWithGemini(userProfile);
+      setDietPlan(plan);
+
+      // Save generated plan summary into persistent History
+      addCoachHistoryRecord({
+        userQuestion: `Generate Personalized Diet Plan (${userProfile.age}yr ${userProfile.gender}, ${userProfile.weightKg}kg, ${userProfile.dietaryPreference})`,
+        aiResponse: `Daily Caloric Intake: ${plan.dailyCalories} kcal | Hydration: ${plan.hydrationLiters}L\nBreakfast: ${plan.breakfast.join(', ')}\nLunch: ${plan.lunch.join(', ')}\nDinner: ${plan.dinner.join(', ')}`
+      });
+    } catch (err: any) {
+      console.error('Diet Plan generation error:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchPlan();
+  }, [
+    userProfile.age, 
+    userProfile.gender, 
+    userProfile.heightCm, 
+    userProfile.weightKg, 
+    userProfile.activityLevel, 
+    userProfile.dietaryPreference, 
+    JSON.stringify(userProfile.healthConditions),
+    userProfile.customHealthCondition
+  ]);
+
+  return (
+    <div className="space-y-4">
+      {/* Header & Regenerate Button */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-emerald-50 border border-emerald-200 p-4 rounded-2xl">
+        <div className="flex items-center gap-2.5">
+          <div className="p-2 bg-emerald-600 text-white rounded-xl shadow-xs">
+            <Sparkles className="w-5 h-5" />
+          </div>
+          <div>
+            <h3 className="font-bold text-sm text-emerald-950">AI Personalized Health & Diet Plan</h3>
+            <p className="text-xs text-emerald-800">
+              Tailored for {userProfile.age}yr {userProfile.gender} ({userProfile.dietaryPreference}) • Goal: {userProfile.healthConditions?.join(', ') || 'General Wellness'}
+            </p>
+          </div>
+        </div>
+
+        <button
+          onClick={fetchPlan}
+          disabled={loading}
+          className="bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-semibold text-xs px-3.5 py-2 rounded-xl transition-colors flex items-center gap-1.5 self-start sm:self-auto shadow-xs"
+        >
+          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Regenerate Plan
+        </button>
+      </div>
+
+      {loading && (
+        <Card className="text-center py-8 space-y-2">
+          <Sparkles className="w-6 h-6 text-emerald-600 animate-spin mx-auto" />
+          <p className="font-bold text-xs text-slate-800">Synthesizing personalized meal plan with Gemini AI...</p>
+        </Card>
+      )}
+
+      {dietPlan && !loading && (
+        <div className="space-y-4">
+          {/* Calorie & Hydration Stat Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="bg-gradient-to-br from-amber-500 to-orange-600 text-white p-4 rounded-2xl shadow-xs space-y-1">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold uppercase tracking-wider text-amber-100">Daily Target Caloric Intake</span>
+                <Flame className="w-5 h-5 text-amber-200" />
+              </div>
+              <p className="text-2xl font-black">{dietPlan.dailyCalories} kcal / day</p>
+              <p className="text-[11px] text-amber-100">Optimized for {userProfile.activityLevel} activity & health profile</p>
+            </div>
+
+            <div className="bg-gradient-to-br from-cyan-500 to-blue-600 text-white p-4 rounded-2xl shadow-xs space-y-1">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold uppercase tracking-wider text-cyan-100">Daily Hydration Goal</span>
+                <Droplet className="w-5 h-5 text-cyan-200" />
+              </div>
+              <p className="text-2xl font-black">{dietPlan.hydrationLiters} Liters / day</p>
+              <p className="text-[11px] text-cyan-100">Calculated for {userProfile.weightKg}kg body weight</p>
+            </div>
+          </div>
+
+          {/* Meals Breakdown Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {/* Breakfast */}
+            <Card className="space-y-2">
+              <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5 border-b border-slate-100 pb-2">
+                🌅 Breakfast Options
+              </span>
+              <ul className="space-y-1 text-xs text-slate-700">
+                {dietPlan.breakfast.map((item, i) => (
+                  <li key={i} className="flex items-start gap-1.5">
+                    <span className="text-emerald-600 font-bold">•</span>
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+
+            {/* Lunch */}
+            <Card className="space-y-2">
+              <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5 border-b border-slate-100 pb-2">
+                ☀️ Lunch Options
+              </span>
+              <ul className="space-y-1 text-xs text-slate-700">
+                {dietPlan.lunch.map((item, i) => (
+                  <li key={i} className="flex items-start gap-1.5">
+                    <span className="text-emerald-600 font-bold">•</span>
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+
+            {/* Dinner */}
+            <Card className="space-y-2">
+              <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5 border-b border-slate-100 pb-2">
+                🌙 Dinner Options
+              </span>
+              <ul className="space-y-1 text-xs text-slate-700">
+                {dietPlan.dinner.map((item, i) => (
+                  <li key={i} className="flex items-start gap-1.5">
+                    <span className="text-emerald-600 font-bold">•</span>
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+
+            {/* Snacks */}
+            <Card className="space-y-2">
+              <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5 border-b border-slate-100 pb-2">
+                🍏 Healthy Snacks & Fuel
+              </span>
+              <ul className="space-y-1 text-xs text-slate-700">
+                {dietPlan.snacks.map((item, i) => (
+                  <li key={i} className="flex items-start gap-1.5">
+                    <span className="text-emerald-600 font-bold">•</span>
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          </div>
+
+          {/* Healthy Alternatives */}
+          {dietPlan.healthyAlternatives && dietPlan.healthyAlternatives.length > 0 && (
+            <Card className="space-y-3">
+              <h4 className="font-bold text-xs uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
+                <Apple className="w-4 h-4 text-emerald-600" /> Recommended Healthy Food Alternatives
+              </h4>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {dietPlan.healthyAlternatives.map((alt, i) => (
+                  <div key={i} className="bg-slate-50 border border-slate-200 p-3 rounded-xl space-y-1 text-xs">
+                    <div className="flex items-center gap-2 font-bold text-slate-900">
+                      <span className="line-through text-slate-400">{alt.original}</span>
+                      <ArrowRight className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                      <span className="text-emerald-800">{alt.replacement}</span>
+                    </div>
+                    <p className="text-[11px] text-slate-600 leading-snug">{alt.reason}</p>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
